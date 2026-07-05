@@ -1,0 +1,49 @@
+digraph Architecture {
+    rankdir=TB;
+    graph [fontname="Helvetica", bgcolor="#0B0E14", pad=0.5, nodesep=0.6, ranksep=0.8, splines=spline];
+    node [fontname="Helvetica", shape=box, style="rounded,filled", fontsize=12, margin="0.25,0.15"];
+    edge [fontname="Helvetica", fontsize=10, color="#5A6272", fontcolor="#8B93A7", penwidth=1.3];
+
+    dashboard [label="React Dashboard\n(Vite + TS + Tailwind)", fillcolor="#1A202C", fontcolor="#E4E7EC", color="#5B7CFA"];
+
+    subgraph cluster_api {
+        label="api-server  (control plane)";
+        fontcolor="#8B93A7"; color="#232838"; style=rounded;
+        api [label="REST API\nAuth · Projects · Queues · Jobs\nDLQ · Metrics · Workers", fillcolor="#1A202C", fontcolor="#E4E7EC", color="#F5A623"];
+        ws [label="WebSocket\n(STOMP, live push)", fillcolor="#1A202C", fontcolor="#E4E7EC", color="#F5A623"];
+        reaper [label="Abandoned Job\nReaper (scheduled)", fillcolor="#1A202C", fontcolor="#E4E7EC", color="#F5A623"];
+        dispatcher [label="Scheduled Job\nDispatcher (cron)", fillcolor="#1A202C", fontcolor="#E4E7EC", color="#F5A623"];
+        metricsagg [label="Metrics\nAggregator", fillcolor="#1A202C", fontcolor="#E4E7EC", color="#F5A623"];
+        lock [label="Distributed Lock\n(MySQL GET_LOCK)", fillcolor="#0B0E14", fontcolor="#8B93A7", color="#5A6272", style="rounded,dashed"];
+    }
+
+    subgraph cluster_worker {
+        label="worker-service  (data plane) × N replicas";
+        fontcolor="#8B93A7"; color="#232838"; style=rounded;
+        poller [label="Job Poller\n(SKIP LOCKED claim)", fillcolor="#1A202C", fontcolor="#E4E7EC", color="#F5A623"];
+        executor [label="Execution Pool\n(thread pool)", fillcolor="#1A202C", fontcolor="#E4E7EC", color="#F5A623"];
+        heartbeat [label="Heartbeat\nPublisher", fillcolor="#1A202C", fontcolor="#E4E7EC", color="#F5A623"];
+        retrysvc [label="Retry Service\n(backoff + DLQ)", fillcolor="#1A202C", fontcolor="#E4E7EC", color="#F5A623"];
+    }
+
+    mysql [label="MySQL 8\n(source of truth)\njobs · queues · workers\nexecution_logs · metrics · ...", shape=cylinder, fillcolor="#1A202C", fontcolor="#E4E7EC", color="#34D399"];
+
+    dashboard -> api [label="HTTPS / REST"];
+    dashboard -> ws [label="WSS", dir=both];
+    api -> mysql [label="JPA / native SQL"];
+    reaper -> mysql;
+    dispatcher -> mysql;
+    metricsagg -> mysql;
+    dispatcher -> lock [style=dashed, label="acquire"];
+    metricsagg -> lock [style=dashed, label="acquire"];
+
+    poller -> mysql [label="SKIP LOCKED\nclaim query", color="#F5A623", fontcolor="#F5A623"];
+    executor -> mysql [label="status writes\nexecution logs"];
+    heartbeat -> mysql;
+    retrysvc -> mysql;
+    poller -> executor [label="submit claimed jobs"];
+    executor -> retrysvc [label="on failure"];
+
+    { rank=same; api; }
+    { rank=same; poller; }
+}

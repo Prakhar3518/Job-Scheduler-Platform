@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: worker-service
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:job_scheduler}?useSSL=false&serverTimezone=UTC
+    username: ${DB_USERNAME:job_scheduler_app}
+    password: ${DB_PASSWORD:changeme}
+    hikari:
+      # Sized larger and tuned for sustained connection reuse: this pool feeds
+      # the polling loop directly. Each concurrent poller thread needs a
+      # connection available, and the SKIP LOCKED claim query is cheap but
+      # frequent, so we don't want pool exhaustion to become the bottleneck.
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+      minimum-idle: 5
+      connection-timeout: 5000
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+        jdbc:
+          batch_size: 25
+
+worker:
+  instance-name: ${WORKER_INSTANCE_NAME:worker-${random.uuid}}
+  # REQUIRED per deployment — which project this worker instance polls.
+  # No sensible default exists (there's no "default project"), so this is
+  # intentionally left unset here; startup fails fast with a clear Spring
+  # property-binding error if it's missing, rather than the worker silently
+  # polling nothing.
+  target-project-id: ${WORKER_TARGET_PROJECT_ID}
+  # Optional — omit to poll all active queues in the target project.
+  target-queue-id: ${WORKER_TARGET_QUEUE_ID:#{null}}
+  poll-interval-ms: ${POLL_INTERVAL_MS:1000}
+  claim-batch-size: ${CLAIM_BATCH_SIZE:10}
+  execution-pool:
+    core-size: ${EXEC_POOL_CORE:4}
+    max-size: ${EXEC_POOL_MAX:8}
+    queue-capacity: 50
+  heartbeat:
+    interval-ms: 10000
+  shutdown:
+    grace-period-seconds: 30
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  server:
+    port: ${MANAGEMENT_PORT:8081}   # separate lightweight port for k8s liveness probes only
+
+logging:
+  level:
+    com.platform: ${LOG_LEVEL:INFO}

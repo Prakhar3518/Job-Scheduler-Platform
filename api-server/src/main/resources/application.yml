@@ -1,0 +1,63 @@
+spring:
+  application:
+    name: api-server
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:job_scheduler}?useSSL=false&serverTimezone=UTC&createDatabaseIfNotExist=true
+    username: ${DB_USERNAME:job_scheduler_app}
+    password: ${DB_PASSWORD:changeme}
+    hikari:
+      # Sized deliberately small for a control-plane app: it does bursty CRUD,
+      # not sustained throughput like the worker service's polling connections.
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 10000
+  jpa:
+    hibernate:
+      # validate, never update/create — schema.sql (Phase 2) is the single
+      # source of truth for DDL, applied via Flyway/manual migration, not
+      # Hibernate auto-DDL. Auto-DDL in a system with hand-tuned composite
+      # indexes (idx_jobs_claim) is a foot-gun: Hibernate doesn't know those
+      # indexes matter and can silently drop/reorder them on schema diff.
+      ddl-auto: validate
+    open-in-view: false   # avoids lazy-loading surprises leaking into controllers
+    properties:
+      hibernate:
+        format_sql: false
+        jdbc:
+          batch_size: 25
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:CHANGE_ME_IN_PRODUCTION_MIN_256_BITS_LONG_SECRET_KEY_VALUE}
+    access-token-ttl-minutes: 15
+    refresh-token-ttl-days: 30
+  reaper:
+    stale-heartbeat-threshold-seconds: 60
+    scan-interval-ms: 15000
+  scheduler:
+    dispatch-interval-ms: 5000
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.platform: ${LOG_LEVEL:INFO}
+    org.hibernate.SQL: ${SQL_LOG_LEVEL:WARN}

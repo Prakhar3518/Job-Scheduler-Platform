@@ -1,0 +1,18 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Reduced-motion respected — see frontend-design skill's quality floor.
+   No animation in this build is essential to functionality, so this is a
+   safe global opt-out. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid theme('colors.link.DEFAULT');
+  outline-offset: 2px;
+}

@@ -1,0 +1,182 @@
+digraph ERD {
+    rankdir=LR;
+    graph [fontname="Helvetica", bgcolor="#0B0E14", pad=0.4, nodesep=0.5, ranksep=0.9];
+    node [fontname="Helvetica", shape=none, margin=0];
+    edge [fontname="Helvetica", fontsize=10, color="#5A6272", fontcolor="#8B93A7", penwidth=1.2];
+
+    // Each table rendered as an HTML-like label so PK/FK columns are visible,
+    // matching schema.sql exactly rather than a simplified box-per-entity view.
+
+    users [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" COLOR="#232838" BGCOLOR="#131720">
+      <TR><TD BGCOLOR="#1A202C"><FONT COLOR="#F5A623"><B>users</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#E4E7EC">PK id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#8B93A7">email (unique)</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#8B93A7">password_hash</FONT></TD></TR>
+    </TABLE>>];
+
+    roles [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" COLOR="#232838" BGCOLOR="#131720">
+      <TR><TD BGCOLOR="#1A202C"><FONT COLOR="#F5A623"><B>roles</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#E4E7EC">PK id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#8B93A7">name</FONT></TD></TR>
+    </TABLE>>];
+
+    user_roles [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" COLOR="#232838" BGCOLOR="#131720">
+      <TR><TD BGCOLOR="#1A202C"><FONT COLOR="#F5A623"><B>user_roles</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK user_id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK role_id</FONT></TD></TR>
+    </TABLE>>];
+
+    refresh_tokens [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" COLOR="#232838" BGCOLOR="#131720">
+      <TR><TD BGCOLOR="#1A202C"><FONT COLOR="#F5A623"><B>refresh_tokens</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#E4E7EC">PK id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK user_id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#8B93A7">token_hash (unique)</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK replaced_by_id → self</FONT></TD></TR>
+    </TABLE>>];
+
+    organizations [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" COLOR="#232838" BGCOLOR="#131720">
+      <TR><TD BGCOLOR="#1A202C"><FONT COLOR="#F5A623"><B>organizations</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#E4E7EC">PK id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#8B93A7">slug (unique)</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK owner_id → users</FONT></TD></TR>
+    </TABLE>>];
+
+    organization_memberships [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" COLOR="#232838" BGCOLOR="#131720">
+      <TR><TD BGCOLOR="#1A202C"><FONT COLOR="#F5A623"><B>organization_memberships</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#E4E7EC">PK id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK organization_id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK user_id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#8B93A7">org_role</FONT></TD></TR>
+    </TABLE>>];
+
+    projects [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" COLOR="#232838" BGCOLOR="#131720">
+      <TR><TD BGCOLOR="#1A202C"><FONT COLOR="#F5A623"><B>projects</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#E4E7EC">PK id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK organization_id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#8B93A7">slug (unique per org)</FONT></TD></TR>
+    </TABLE>>];
+
+    retry_policies [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" COLOR="#232838" BGCOLOR="#131720">
+      <TR><TD BGCOLOR="#1A202C"><FONT COLOR="#F5A623"><B>retry_policies</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#E4E7EC">PK id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#8B93A7">strategy (enum)</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#8B93A7">base/max_delay, multiplier</FONT></TD></TR>
+    </TABLE>>];
+
+    queues [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" COLOR="#232838" BGCOLOR="#131720">
+      <TR><TD BGCOLOR="#1A202C"><FONT COLOR="#F5A623"><B>queues</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#E4E7EC">PK id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK project_id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK default_retry_policy_id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#8B93A7">max_concurrency, rate_limit_per_sec</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#8B93A7">is_paused, is_enabled, version</FONT></TD></TR>
+    </TABLE>>];
+
+    workers [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" COLOR="#232838" BGCOLOR="#131720">
+      <TR><TD BGCOLOR="#1A202C"><FONT COLOR="#F5A623"><B>workers</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#E4E7EC">PK id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK queue_id (nullable)</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK project_id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#8B93A7">status, concurrency</FONT></TD></TR>
+    </TABLE>>];
+
+    jobs [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" COLOR="#F5A623" BGCOLOR="#1A202C">
+      <TR><TD BGCOLOR="#F5A623"><FONT COLOR="#0B0E14"><B>jobs (hot path)</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#E4E7EC">PK id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK queue_id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK retry_policy_id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK claimed_by_worker_id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK depends_on_job_id → self</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#8B93A7">status, job_kind, priority</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#8B93A7">next_run_at, retry_count, version</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#8B93A7">idempotency_key (unique per queue)</FONT></TD></TR>
+    </TABLE>>];
+
+    job_state_transitions [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" COLOR="#232838" BGCOLOR="#131720">
+      <TR><TD BGCOLOR="#1A202C"><FONT COLOR="#F5A623"><B>job_state_transitions</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK job_id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK worker_id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#8B93A7">from_status, to_status (append-only)</FONT></TD></TR>
+    </TABLE>>];
+
+    retry_history [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" COLOR="#232838" BGCOLOR="#131720">
+      <TR><TD BGCOLOR="#1A202C"><FONT COLOR="#F5A623"><B>retry_history</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK job_id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#8B93A7">attempt_number (unique per job)</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#8B93A7">delay_applied_seconds</FONT></TD></TR>
+    </TABLE>>];
+
+    worker_heartbeats [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" COLOR="#232838" BGCOLOR="#131720">
+      <TR><TD BGCOLOR="#1A202C"><FONT COLOR="#F5A623"><B>worker_heartbeats</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK worker_id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK job_id (nullable)</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#8B93A7">cpu_load, memory_mb</FONT></TD></TR>
+    </TABLE>>];
+
+    execution_logs [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" COLOR="#232838" BGCOLOR="#131720">
+      <TR><TD BGCOLOR="#1A202C"><FONT COLOR="#F5A623"><B>execution_logs</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK job_id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK worker_id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#8B93A7">status, duration_ms, stack_trace</FONT></TD></TR>
+    </TABLE>>];
+
+    scheduled_jobs [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" COLOR="#232838" BGCOLOR="#131720">
+      <TR><TD BGCOLOR="#1A202C"><FONT COLOR="#F5A623"><B>scheduled_jobs</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK queue_id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#8B93A7">cron_expression, next_fire_at</FONT></TD></TR>
+    </TABLE>>];
+
+    dead_letter_queue [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" COLOR="#232838" BGCOLOR="#131720">
+      <TR><TD BGCOLOR="#1A202C"><FONT COLOR="#F5A623"><B>dead_letter_queue</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK job_id (unique)</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK queue_id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#8B93A7">total_attempts, resolved</FONT></TD></TR>
+    </TABLE>>];
+
+    metrics [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" COLOR="#232838" BGCOLOR="#131720">
+      <TR><TD BGCOLOR="#1A202C"><FONT COLOR="#F5A623"><B>metrics</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#5B7CFA">FK queue_id</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#8B93A7">bucket_start (unique per queue)</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#8B93A7">jobs_completed/failed/retried</FONT></TD></TR>
+    </TABLE>>];
+
+    users -> user_roles;
+    roles -> user_roles;
+    users -> refresh_tokens;
+    users -> organizations [label="owns"];
+    users -> organization_memberships;
+    organizations -> organization_memberships;
+    organizations -> projects;
+    projects -> queues;
+    retry_policies -> queues [label="default"];
+    retry_policies -> jobs [label="override", style=dashed];
+    queues -> workers [label="polls"];
+    queues -> jobs;
+    workers -> jobs [label="claims"];
+    jobs -> jobs [label="depends_on", style=dashed, constraint=false];
+    jobs -> job_state_transitions;
+    jobs -> retry_history;
+    jobs -> execution_logs;
+    workers -> worker_heartbeats;
+    queues -> scheduled_jobs;
+    jobs -> dead_letter_queue;
+    queues -> metrics;
+}

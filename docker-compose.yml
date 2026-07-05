@@ -1,0 +1,98 @@
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpass}
+      MYSQL_DATABASE: job_scheduler
+      MYSQL_USER: job_scheduler_app
+      MYSQL_PASSWORD: ${DB_PASSWORD:-changeme}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # Auto-applies schema.sql on first container start ONLY (MySQL's
+      # entrypoint scripts under docker-entrypoint-initdb.d only run against
+      # an empty data directory) — this is fine for a fresh dev/demo stack,
+      # but real deployments should run schema migrations explicitly via a
+      # tool like Flyway rather than relying on this bootstrap mechanism.
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-rootpass}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api-server:
+    build:
+      context: .
+      dockerfile: api-server/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: job_scheduler
+      DB_USERNAME: job_scheduler_app
+      DB_PASSWORD: ${DB_PASSWORD:-changeme}
+      JWT_SECRET: ${JWT_SECRET:-CHANGE_ME_IN_PRODUCTION_MIN_256_BITS_LONG_SECRET_KEY_VALUE}
+      SPRING_PROFILES_ACTIVE: docker
+    ports:
+      - "8080:8080"
+
+  worker-service:
+    build:
+      context: .
+      dockerfile: worker-service/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      api-server:
+        condition: service_started
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: job_scheduler
+      DB_USERNAME: job_scheduler_app
+      DB_PASSWORD: ${DB_PASSWORD:-changeme}
+      SPRING_PROFILES_ACTIVE: docker
+      # REQUIRED — no sensible default project exists. Set this to a real
+      # project id after creating one through the API/dashboard; the
+      # container will otherwise fail fast at startup (see application.yml's
+      # comment on this property). Left as a placeholder here rather than
+      # silently defaulting to "1", which would be wrong for anyone who
+      # hasn't created that exact project.
+      WORKER_TARGET_PROJECT_ID: ${WORKER_TARGET_PROJECT_ID:?Set WORKER_TARGET_PROJECT_ID in your .env file to a real project id}
+      WORKER_INSTANCE_NAME: worker-${HOSTNAME:-1}
+    deploy:
+      # Demonstrates horizontal worker scaling — `docker compose up --scale worker-service=3`
+      # runs three independent polling processes, all safely contending for
+      # the same jobs via the SKIP LOCKED claim query (Phase 8).
+      replicas: 1
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - api-server
+    ports:
+      - "3000:80"
+
+  # Optional — not required by anything in this stack today. Included as a
+  # ready-to-use addition for a future Redis-backed rate limiter or
+  # distributed lock (see Bonus Features in the original spec), rather than
+  # wired into any service prematurely.
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    profiles: ["with-redis"] # `docker compose --profile with-redis up` to include it
+
+volumes:
+  mysql-data:
